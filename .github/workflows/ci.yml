@@ -231,7 +231,7 @@ jobs:
 
   windows-gui:
     name: Windows Discover GUI
-    runs-on: [self-hosted, Windows, X64, leviathan]
+    runs-on: windows-2022
     timeout-minutes: 20
     defaults:
       run:
@@ -244,19 +244,7 @@ jobs:
           submodules: recursive
       - name: Configure
         shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-          $instances = & $vswhere -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -format json | ConvertFrom-Json
-          $generators = (cmake -E capabilities | ConvertFrom-Json).generators.name
-          $generator = $null
-          foreach ($instance in ($instances | Sort-Object { [version]$_.installationVersion } -Descending)) {
-            $major = ([version]$instance.installationVersion).Major
-            $generator = $generators | Where-Object { $_ -like "Visual Studio $major *" } | Select-Object -First 1
-            if ($generator) { break }
-          }
-          if (!$generator) { throw 'No installed Visual Studio C++ toolchain matches a supported CMake generator.' }
-          cmake -S . -B build-win32 -G "$generator" -A Win32 -DBMWLINK_BUILD_WINDOWS_DISCOVER=ON -DBUILD_TESTING=OFF
+        run: cmake -S . -B build-win32 -G "Visual Studio 17 2022" -A Win32 -DBMWLINK_BUILD_WINDOWS_DISCOVER=ON -DBUILD_TESTING=OFF
       - name: Build
         shell: powershell
         run: cmake --build build-win32 --config Release --target bmwlink-discover --parallel
